@@ -384,7 +384,13 @@ dialog .db { padding: 18px 20px 22px; }
 .member-brand { display: flex; align-items: center; gap: 12px; }
 .member-bar button.secondary { color: #f4efe8; border-color: rgba(255, 255, 255, 0.16); }
 .member-bar button.secondary:hover { background: rgba(255, 255, 255, 0.06); }
-.member-main { max-width: 480px; margin: 0 auto; padding: 28px 16px 64px; }
+.member-main {
+  width: min(480px, 100%);
+  margin-inline: auto;
+  padding: 28px 16px 64px;
+  overflow-x: clip;
+}
+.member-main .card { max-width: 100%; overflow: hidden; }
 #hello { font-size: clamp(36px, 8vw, 48px); line-height: 1; margin: 0; }
 .member-main .today { margin: 8px 0 18px; }
 .checkin-btn {
@@ -414,14 +420,24 @@ dialog .db { padding: 18px 20px 22px; }
 .fee-box.paid { background: var(--okbg); color: var(--ok); }
 .fee-box.due_soon, .fee-box.due_today { background: var(--warnbg); color: var(--warn); }
 .fee-box.overdue { background: var(--badbg); color: var(--bad); }
-.calendar { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; }
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  text-align: center;
+}
 .calendar div {
   aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
   display: grid; place-items: center;
   border-radius: 999px;
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
+.member-main th, .member-main td { white-space: normal; }
 .calendar .h { color: var(--muted); font-weight: 650; font-size: 11px; letter-spacing: 0.06em; aspect-ratio: auto; padding: 4px 0 8px; }
 .calendar .on { background: var(--ink); color: #f6f1ea; font-weight: 650; }
 .calendar .today { box-shadow: inset 0 0 0 1.5px var(--brand); }
