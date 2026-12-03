@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121110" />
+  <title>Gym Login</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121110'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' transform='rotate(45 16 16)' fill='%23e8b86d'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;560;650;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div class="login-screen">
+    <section class="login-brand">
+      <div class="brand-copy">
+        <span class="mark" aria-hidden="true"></span>
+        <p class="kicker">Membership desk</p>
+        <h1 id="gymName">Gym</h1>
+        <p class="brand-lead">Fees, attendance, and reminders — calm at the front desk, clear on a phone.</p>
+        <ul class="brand-list">
+          <li>Members check in from their own phone</li>
+          <li>Due dates and payment history in one place</li>
+          <li>A reminder before a membership lapses</li>
+        </ul>
+      </div>
+    </section>
+    <section class="login-panel">
+      <div class="login-card">
+        <h2>Sign in</h2>
+        <p class="muted intro">Members use a phone number and PIN. Staff use the admin account.</p>
+        <div class="tabs">
+          <button type="button" data-role="member" class="active">Member</button>
+          <button type="button" data-role="admin">Admin</button>
+        </div>
+        <form id="form">
+          <label><span id="userLabel">Phone number</span>
+            <input id="username" autocomplete="username" required />
+          </label>
+          <label><span id="passLabel">PIN</span>
+            <input id="password" type="password" autocomplete="current-password" required />
+          </label>
+          <div class="error" id="err"></div>
+          <button type="submit">Sign in</button>
+        </form>
+      </div>
+    </section>
+  </div>
+  <script src="/common.js"></script>
+  <script>
+    let role = 'member';
+    const go = (r) => (location.href = r === 'admin' ? '/admin.html' : '/member.html');
+
+    api('/api/session', { noRedirect: true }).then((s) => {
+      document.getElementById('gymName').textContent = s.gym_name;
+      document.title = s.gym_name;
+      if (s.role) go(s.role);
+    });
+
+    document.querySelectorAll('.tabs button').forEach((b) =>
+      b.addEventListener('click', () => {
+        role = b.dataset.role;
+        document.querySelectorAll('.tabs button').forEach((x) => x.classList.toggle('active', x === b));
+        document.getElementById('userLabel').textContent = role === 'admin' ? 'Username' : 'Phone number';
+        document.getElementById('passLabel').textContent = role === 'admin' ? 'Password' : 'PIN';
+        document.getElementById('username').autocomplete = role === 'admin' ? 'username' : 'tel';
+        document.getElementById('err').textContent = '';
+      })
+    );
+
+    document.getElementById('form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const err = document.getElementById('err');
+      err.textContent = '';
+      const btn = e.target.querySelector('button[type="submit"]');
+      btn.disabled = true;
+      btn.textContent = 'Signing in…';
+      try {
+        const r = await api('/api/login', {
+          method: 'POST',
+          noRedirect: true,
+          body: { role, username: username.value, password: password.value },
+        });
+        go(r.role);
+      } catch (ex) {
+        err.textContent = ex.message;
+        btn.disabled = false;
+        btn.textContent = 'Sign in';
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121110" />
+  <title>Member Check-in</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121110'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' transform='rotate(45 16 16)' fill='%23e8b86d'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;560;650;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="member-bar">
+    <div class="member-brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div class="logo" id="gymName">Gym</div>
+    </div>
+    <button type="button" class="secondary" onclick="logout()">Log out</button>
+  </header>
+  <main class="member-main">
+    <div class="card">
+      <h2 id="hello">Hi</h2>
+      <p class="muted today" id="todayText"></p>
+      <div id="checkinArea"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <h3 style="margin:0">Membership</h3>
+        <span class="spacer"></span>
+      </div>
+      <div id="feeBox" class="fee-box"></div>
+      <p class="muted small" id="feeDetail"></p>
+    </div>
+
+    <div class="card">
+      <div class="row">
+        <h3 style="margin:0">This month</h3>
+        <span class="spacer"></span>
+        <span class="muted" id="monthCount"></span>
+      </div>
+      <div class="calendar" id="calendar" style="margin-top:14px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Recent payments</h3>
+      <div id="payments"></div>
+    </div>
+  </main>
+  <script src="/common.js"></script>
+  <script>
+    let data;
+
+    async function load() {
+      data = await api('/api/member/me');
+      const m = data.member;
+      document.getElementById('gymName').textContent = data.gym_name;
+      document.title = data.gym_name;
+      document.getElementById('hello').textContent = `Hi, ${m.name.split(' ')[0]}`;
+      document.getElementById('todayText').textContent = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
+
+      const area = document.getElementById('checkinArea');
+      if (data.checked_in_today) {
+        area.innerHTML = `<div class="checkin-done"><span class="kicker">You're in</span><strong>${fmtTime(data.checked_in_today.check_in_time)}</strong><span class="sub">Checked in for today</span></div>`;
+      } else {
+        area.innerHTML = `<button class="checkin-btn" id="checkinBtn"><span>Check in</span><small>Tap once for today</small></button>`;
+        document.getElementById('checkinBtn').onclick = checkIn;
+      }
+
+      const box = document.getElementById('feeBox');
+      box.className = 'fee-box ' + m.fee_status;
+      box.textContent =
+        m.fee_status === 'paid' ? `Paid — next fee due ${fmtDate(m.next_due_date)}` :
+        m.fee_status === 'overdue' ? `Overdue — ${dueText(m)}. Please pay at the front desk.` :
+        m.fee_status === 'due_today' ? `Your fee is due today` :
+        `Fee due ${dueText(m)} (${fmtDate(m.next_due_date)})`;
+      document.getElementById('feeDetail').textContent =
+        `${money(m.fee_amount, data.currency)} every ${m.billing_months === 1 ? 'month' : m.billing_months + ' months'}`;
+
+      renderCalendar();
+
+      document.getElementById('payments').innerHTML = data.payments.length
+        ? `<table><tr><th>Paid on</th><th>Amount</th><th>Covers</th></tr>${data.payments
+            .map((p) => `<tr><td>${fmtDate(p.paid_on)}</td><td>${money(p.amount, data.currency)}</td><td class="small muted">${fmtDate(p.period_from)} – ${fmtDate(p.period_to)}</td></tr>`)
+            .join('')}</table>`
+        : '<p class="empty">No payments yet.</p>';
+    }
+
+    function renderCalendar() {
+      const [y, mo] = data.today.split('-').map(Number);
+      const visited = new Set(data.attendance.map((a) => a.check_in_date));
+      const first = new Date(y, mo - 1, 1);
+      const days = new Date(y, mo, 0).getDate();
+      const offset = (first.getDay() + 6) % 7;
+      let html = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => `<div class="h">${d}</div>`).join('');
+      html += '<div></div>'.repeat(offset);
+      for (let d = 1; d <= days; d++) {
+        const key = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        html += `<div class="${visited.has(key) ? 'on' : ''} ${key === data.today ? 'today' : ''}">${d}</div>`;
+      }
+      document.getElementById('calendar').innerHTML = html;
+      document.getElementById('monthCount').textContent = `${data.month_visits} visit${data.month_visits === 1 ? '' : 's'}`;
+    }
+
+    async function checkIn() {
+      const btn = document.getElementById('checkinBtn');
+      btn.disabled = true;
+      btn.querySelector('span').textContent = 'Checking in…';
+      try {
+        const r = await api('/api/member/checkin', { method: 'POST' });
+        toast(r.already ? 'Already checked in today' : 'Checked in. Have a good session.');
+        await load();
+      } catch (e) {
+        toast(e.message, true);
+        btn.disabled = false;
+        btn.querySelector('span').textContent = 'Check in';
+      }
+    }
+
+    load();
+  </script>
+</body>
+</html>

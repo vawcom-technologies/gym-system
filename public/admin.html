@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#121110" />
+  <title>Gym Admin</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121110'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' transform='rotate(45 16 16)' fill='%23e8b86d'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;560;650;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body class="shell">
+  <aside class="side">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <div class="logo" id="gymName">Gym</div>
+        <div class="brand-sub">Front desk</div>
+      </div>
+    </div>
+    <nav>
+      <button type="button" data-tab="dashboard" class="active">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        Dashboard
+      </button>
+      <button type="button" data-tab="members">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM20 19v-1a3.5 3.5 0 0 0-2.5-3.35M16.5 5.1a3 3 0 0 1 0 5.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        Members
+      </button>
+      <button type="button" data-tab="attendance">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M8 3v4M16 3v4M4 10h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        Attendance
+      </button>
+      <button type="button" data-tab="reminders">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 20a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        Reminders
+      </button>
+    </nav>
+    <button type="button" class="side-logout" onclick="logout()">Log out</button>
+  </aside>
+
+  <main class="stage">
+    <section id="tab-dashboard">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Overview</p>
+          <h1>Today on the floor</h1>
+          <p class="lede" id="dashDate"></p>
+        </div>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <h3>Fees that need attention</h3>
+        <div class="table-wrap" id="dueList" style="margin-top:14px"></div>
+      </div>
+      <div class="card">
+        <h3>Checked in today</h3>
+        <div class="table-wrap" id="todayList" style="margin-top:14px"></div>
+      </div>
+    </section>
+
+    <section id="tab-members" class="hidden">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Directory</p>
+          <h1>Members</h1>
+        </div>
+        <span class="count" id="memberCount"></span>
+      </div>
+      <div class="card">
+        <div class="row toolbar">
+          <div class="search">
+            <input id="search" placeholder="Search name, phone or email" />
+          </div>
+          <select id="statusFilter" aria-label="Filter by fee status">
+            <option value="">All members</option>
+            <option value="overdue">Overdue</option>
+            <option value="due_today">Due today</option>
+            <option value="due_soon">Due soon</option>
+            <option value="paid">Paid</option>
+            <option value="inactive">Inactive</option>
+          </select>
+          <span class="spacer"></span>
+          <button type="button" onclick="openAdd()">Add member</button>
+        </div>
+        <div class="table-wrap" id="membersTable" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="tab-attendance" class="hidden">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Floor</p>
+          <h1>Attendance</h1>
+        </div>
+        <span class="count" id="attCount"></span>
+      </div>
+      <div class="card">
+        <div class="row toolbar">
+          <label>From <input type="date" id="attFrom" /></label>
+          <label>To <input type="date" id="attTo" /></label>
+          <button type="button" class="secondary" onclick="loadAttendance()">Show</button>
+        </div>
+        <div class="table-wrap" id="attTable" style="margin-top:8px"></div>
+      </div>
+    </section>
+
+    <section id="tab-reminders" class="hidden">
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Messages</p>
+          <h1>Reminders</h1>
+          <p class="lede">Sent automatically each morning. Send anything still waiting right now.</p>
+        </div>
+        <span class="count" id="remCount"></span>
+      </div>
+      <div class="card">
+        <div class="row">
+          <span class="spacer"></span>
+          <button type="button" onclick="runReminders()">Send due reminders</button>
+        </div>
+        <div class="table-wrap" id="remTable" style="margin-top:8px"></div>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="addDlg">
+    <div class="dh">
+      <h2>Add member</h2>
+      <button type="button" class="icon-btn" onclick="addDlg.close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <form class="db" id="addForm">
+      <div class="grid2">
+        <label>Full name *<input name="name" required /></label>
+        <label>Phone * (used to log in)<input name="phone" required /></label>
+        <label>Email (for fee reminders)<input name="email" type="email" /></label>
+        <label>Login PIN * (min 4 characters)<input name="pin" required minlength="4" /></label>
+        <label>Fee amount *<input name="fee_amount" type="number" min="0" step="any" required /></label>
+        <label>Billing period
+          <select name="billing_months">
+            <option value="1">Monthly</option><option value="3">Every 3 months</option>
+            <option value="6">Every 6 months</option><option value="12">Yearly</option>
+          </select>
+        </label>
+        <label>Join date<input name="join_date" type="date" /></label>
+        <label>Payment method
+          <select name="method"><option>cash</option><option>card</option><option>bank transfer</option><option>other</option></select>
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" name="paid_now" checked /> First fee paid now</label>
+      <label>Notes<textarea name="notes" rows="2"></textarea></label>
+      <div class="error" id="addErr"></div>
+      <div class="row"><span class="spacer"></span><button type="submit">Save member</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="memDlg">
+    <div class="dh">
+      <h2 id="memTitle"></h2>
+      <button type="button" class="icon-btn" onclick="memDlg.close()" aria-label="Close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+    <div class="db" id="memBody"></div>
+  </dialog>
+
+  <script src="/common.js"></script>
+  <script src="/admin.js"></script>
+</body>
+</html>
