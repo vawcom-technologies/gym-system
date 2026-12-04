@@ -7,15 +7,38 @@ function initials(name) {
 function who(name) {
   return `<div class="who"><span class="avatar">${initials(name)}</span><b>${esc(name)}</b></div>`;
 }
+function paint(el, html) {
+  if (!el || el._view === html) return;
+  el._view = html;
+  el.innerHTML = html;
+}
+function setText(el, text) {
+  if (el && el.textContent !== text) el.textContent = text;
+}
+function putQr(el, svg) {
+  const holder = document.createElement('template');
+  holder.innerHTML = svg;
+  el.replaceChildren(holder.content);
+}
 
 // ---------- Tabs ----------
-const loaders = { dashboard: loadDashboard, members: loadMembers, attendance: loadAttendance, reminders: loadReminders };
+const loaders = { dashboard: loadDashboard, members: loadMembers, attendance: loadAttendance, door: loadDoor, reminders: loadReminders };
+function byWhom(source) {
+  if (source === 'admin') return 'Front desk';
+  if (source === 'qr') return 'QR code';
+  return 'Self';
+}
 document.querySelectorAll('nav button').forEach((b) =>
   b.addEventListener('click', () => showTab(b.dataset.tab))
 );
+let doorTimer = null;
 function showTab(tab) {
+  if (document.querySelector('nav button.active')?.dataset.tab === tab) return;
+  clearInterval(doorTimer);
+  doorTimer = null;
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
   document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
+  window.scrollTo(0, 0);
   loaders[tab]();
 }
 function refreshCurrent() {
@@ -27,37 +50,37 @@ function refreshCurrent() {
 async function loadDashboard() {
   const d = await api('/api/admin/dashboard');
   CUR = d.currency;
-  $('dashDate').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
-  $('stats').innerHTML = [
+  setText($('dashDate'), new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' }));
+  paint($('stats'), [
     ['Active members', d.active_members, ''],
     ['Fees overdue', d.overdue, d.overdue ? 'bad' : 'ok'],
     ['Due in next 3 days', d.due_soon, d.due_soon ? 'warn' : ''],
     ['Check-ins today', d.checkins_today, ''],
     ['Collected this month', money(d.collected_this_month, CUR), 'ok'],
-  ].map(([l, n, c]) => `<div class="stat ${c}"><div class="l">${l}</div><div class="n">${n}</div></div>`).join('');
+  ].map(([l, n, c]) => `<div class="stat ${c}"><div class="l">${l}</div><div class="n">${n}</div></div>`).join(''));
 
   const members = (await api('/api/admin/members')).filter((m) => m.active && m.fee_status !== 'paid');
-  $('dueList').innerHTML = members.length ? memberTable(members) : empty('Everyone is paid up.');
+  paint($('dueList'), members.length ? memberTable(members) : empty('Everyone is paid up.'));
 
   const att = await api('/api/admin/attendance');
-  $('todayList').innerHTML = att.length
-    ? `<table><tr><th>Time</th><th>Member</th><th>Phone</th><th>By</th></tr>${att
-        .map((a) => `<tr class="click" onclick="openMember(${a.member_id})"><td>${fmtTime(a.check_in_time)}</td><td>${who(a.name)}</td><td>${esc(a.phone)}</td><td class="muted">${a.source === 'admin' ? 'Front desk' : 'Self'}</td></tr>`)
+  paint($('todayList'), att.length
+    ? `<table><tr><th>Time</th><th>Member</th><th class="phone-hide">Phone</th><th>By</th></tr>${att
+        .map((a) => `<tr class="click" onclick="openMember(${a.member_id})"><td>${fmtTime(a.check_in_time)}</td><td>${who(a.name)}</td><td class="phone-hide">${esc(a.phone)}</td><td class="muted">${byWhom(a.source)}</td></tr>`)
         .join('')}</table>`
-    : empty('No check-ins yet today.');
+    : empty('No check-ins yet today.'));
 }
 
 // ---------- Members ----------
 function memberTable(rows) {
   return `<table>
-    <tr><th>Name</th><th>Phone</th><th>Fee</th><th>Next due</th><th>Status</th><th>Last visit</th></tr>
+    <tr><th>Name</th><th>Phone</th><th>Fee</th><th class="phone-hide">Next due</th><th class="phone-hide">Status</th><th class="phone-hide">Last visit</th></tr>
     ${rows.map((m) => `<tr class="click" onclick="openMember(${m.id})">
-      <td>${who(m.name)}</td>
+      <td>${who(m.name)}<div class="small muted phone-only">${m.active ? dueText(m) : 'Inactive'}</div></td>
       <td>${esc(m.phone)}</td>
       <td>${money(m.fee_amount, CUR)}${m.billing_months > 1 ? ` / ${m.billing_months} mo` : ''}</td>
-      <td>${fmtDate(m.next_due_date)}<div class="small muted">${m.active ? dueText(m) : ''}</div></td>
-      <td>${statusBadge(m)}</td>
-      <td class="muted">${m.last_check_in ? fmtDate(m.last_check_in) : 'Never'}</td>
+      <td class="phone-hide">${fmtDate(m.next_due_date)}<div class="small muted">${m.active ? dueText(m) : ''}</div></td>
+      <td class="phone-hide">${statusBadge(m)}</td>
+      <td class="phone-hide muted">${m.last_check_in ? fmtDate(m.last_check_in) : 'Never'}</td>
     </tr>`).join('')}
   </table>`;
 }
@@ -69,8 +92,8 @@ $('statusFilter').addEventListener('change', loadMembers);
 async function loadMembers() {
   const qs = new URLSearchParams({ q: $('search').value, status: $('statusFilter').value });
   const rows = await api('/api/admin/members?' + qs);
-  $('memberCount').textContent = `${rows.length} member${rows.length === 1 ? '' : 's'}`;
-  $('membersTable').innerHTML = rows.length ? memberTable(rows) : empty('No members found.');
+  setText($('memberCount'), `${rows.length} member${rows.length === 1 ? '' : 's'}`);
+  paint($('membersTable'), rows.length ? memberTable(rows) : empty('No members found.'));
 }
 
 function openAdd() {
@@ -101,8 +124,10 @@ async function openMember(id) {
   const d = await api('/api/admin/members/' + id);
   current = d;
   const m = d.member;
-  $('memTitle').innerHTML = `<span>${esc(m.name)}</span>${statusBadge(m)}`;
-  $('memBody').innerHTML = `
+  const dlg = $('memDlg');
+  const top = dlg.open ? dlg.scrollTop : 0;
+  paint($('memTitle'), `<span>${esc(m.name)}</span>${statusBadge(m)}`);
+  const html = `
     <div class="row">
       <button onclick="recordPaymentForm()">Record payment</button>
       <button class="secondary" onclick="adminCheckin()">Check in now</button>
@@ -153,7 +178,7 @@ async function openMember(id) {
     <div class="section-title">Attendance (last 90 visits)</div>
     ${d.attendance.length ? `<div class="table-wrap"><table>
       <tr><th>Date</th><th>Time</th><th>By</th></tr>
-      ${d.attendance.map((a) => `<tr><td>${fmtDate(a.check_in_date)}</td><td>${fmtTime(a.check_in_time)}</td><td class="muted">${a.source === 'admin' ? 'Front desk' : 'Self'}</td></tr>`).join('')}
+      ${d.attendance.map((a) => `<tr><td>${fmtDate(a.check_in_date)}</td><td>${fmtTime(a.check_in_time)}</td><td class="muted">${byWhom(a.source)}</td></tr>`).join('')}
     </table></div>` : empty('No visits yet.')}
 
     <div class="section-title">Reminders sent</div>
@@ -162,9 +187,13 @@ async function openMember(id) {
       ${d.reminders.map((r) => reminderRow(r, false)).join('')}
     </table></div>` : empty('No reminders yet.')}
   `;
-
-  $('editForm').addEventListener('submit', saveMember);
-  if (!$('memDlg').open) $('memDlg').showModal();
+  if ($('memBody')._view !== html) {
+    $('memBody')._view = html;
+    $('memBody').innerHTML = html;
+    $('editForm').addEventListener('submit', saveMember);
+  }
+  if (!dlg.open) dlg.showModal();
+  else dlg.scrollTop = top;
 }
 
 async function saveMember(e) {
@@ -240,12 +269,42 @@ async function deleteMember() {
 async function loadAttendance() {
   if (!$('attFrom').value) $('attFrom').value = $('attTo').value = localToday();
   const rows = await api(`/api/admin/attendance?from=${$('attFrom').value}&to=${$('attTo').value}`);
-  $('attCount').textContent = `${rows.length} check-in${rows.length === 1 ? '' : 's'}`;
-  $('attTable').innerHTML = rows.length
-    ? `<table><tr><th>Date</th><th>Time</th><th>Member</th><th>Phone</th><th>By</th></tr>${rows
-        .map((a) => `<tr class="click" onclick="openMember(${a.member_id})"><td>${fmtDate(a.check_in_date)}</td><td>${fmtTime(a.check_in_time)}</td><td>${who(a.name)}</td><td>${esc(a.phone)}</td><td class="muted">${a.source === 'admin' ? 'Front desk' : 'Self'}</td></tr>`)
+  setText($('attCount'), `${rows.length} check-in${rows.length === 1 ? '' : 's'}`);
+  paint($('attTable'), rows.length
+    ? `<table><tr><th>Date</th><th>Time</th><th>Member</th><th class="phone-hide">Phone</th><th>By</th></tr>${rows
+        .map((a) => `<tr class="click" onclick="openMember(${a.member_id})"><td>${fmtDate(a.check_in_date)}</td><td>${fmtTime(a.check_in_time)}</td><td>${who(a.name)}</td><td class="phone-hide">${esc(a.phone)}</td><td class="muted">${byWhom(a.source)}</td></tr>`)
         .join('')}</table>`
-    : empty('No check-ins in this period.');
+    : empty('No check-ins in this period.'));
+}
+
+// ---------- Door QR ----------
+let doorExpires = 0;
+let doorUrl = '';
+async function pullDoor() {
+  const d = await api('/api/admin/door-qr');
+  doorExpires = d.expires_at;
+  if (d.url !== doorUrl) {
+    doorUrl = d.url;
+    putQr($('doorQr'), d.svg);
+  }
+  $('doorWarn').hidden = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(d.url);
+  const left = Math.max(0, Math.ceil((doorExpires - Date.now()) / 1000));
+  setText($('doorCount'), left ? `Expires in ${left}s` : 'Refreshing…');
+}
+async function loadDoor() {
+  await pullDoor();
+  if (document.querySelector('nav button.active')?.dataset.tab !== 'door') return;
+  clearInterval(doorTimer);
+  doorTimer = setInterval(() => {
+    pullDoor().catch((ex) => toast(ex.message, true));
+  }, 2000);
+  if (!loadDoor.clock) {
+    loadDoor.clock = setInterval(() => {
+      if ($('tab-door').classList.contains('hidden') || !doorExpires) return;
+      const left = Math.max(0, Math.ceil((doorExpires - Date.now()) / 1000));
+      setText($('doorCount'), left ? `Expires in ${left}s` : 'Refreshing…');
+    }, 1000);
+  }
 }
 
 // ---------- Reminders ----------
@@ -260,10 +319,10 @@ function reminderRow(r, withName) {
 }
 async function loadReminders() {
   const rows = await api('/api/admin/reminders');
-  $('remCount').textContent = `${rows.length} sent`;
-  $('remTable').innerHTML = rows.length
+  setText($('remCount'), `${rows.length} sent`);
+  paint($('remTable'), rows.length
     ? `<table><tr><th>When</th><th>Member</th><th>For due date</th><th>Type</th><th>Result</th></tr>${rows.map((r) => reminderRow(r, true)).join('')}</table>`
-    : empty('No reminders sent yet.');
+    : empty('No reminders sent yet.'));
 }
 async function runReminders() {
   const r = await api('/api/admin/reminders/run', { method: 'POST' });
@@ -272,9 +331,10 @@ async function runReminders() {
 }
 
 // ---------- Start ----------
-api('/api/session').then((s) => {
+api('/api/session').then(async (s) => {
   if (s.role !== 'admin') return (location.href = '/');
   $('gymName').textContent = s.gym_name;
   document.title = s.gym_name + ' · Front desk';
-  loadDashboard();
-});
+  await loadDashboard();
+  document.body.classList.remove('booting');
+}).catch(() => document.body.classList.remove('booting'));

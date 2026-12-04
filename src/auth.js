@@ -15,6 +15,14 @@ export async function createSession(req, res, role, memberId = null) {
   res.cookie(COOKIE, token, { httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: days * DAY_MS });
 }
 
+// Keeps a front-desk screen signed in while the door QR page is left open.
+export async function touchSession(req, res, days = 7) {
+  if (!req.session?.token) return;
+  const expires = Date.now() + days * DAY_MS;
+  await db.run(`UPDATE sessions SET expires_at = ? WHERE token = ?`, expires, req.session.token);
+  res.cookie(COOKIE, req.session.token, { httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: days * DAY_MS });
+}
+
 export async function destroySession(req, res) {
   const token = req.cookies?.[COOKIE];
   if (token) await db.run(`DELETE FROM sessions WHERE token = ?`, token);

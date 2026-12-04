@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { db, withStatus } from '../db.js';
-import { today, nowTime } from '../dates.js';
+import { today } from '../dates.js';
 
 const r = Router();
 
@@ -31,21 +31,9 @@ r.get('/me', async (req, res) => {
   });
 });
 
-// One check-in per member per day.
-r.post('/checkin', async (req, res) => {
-  const m = await current(req);
-  if (!m) return res.status(401).json({ error: 'Account inactive' });
-  const t = today();
-  const time = nowTime();
-  const info = await db.run(
-    `INSERT OR IGNORE INTO attendance (member_id, check_in_date, check_in_time, source) VALUES (?,?,?, 'member')`,
-    m.id, t, time
-  );
-  if (info.changes === 0) {
-    const row = await db.get(`SELECT check_in_time FROM attendance WHERE member_id = ? AND check_in_date = ?`, m.id, t);
-    return res.json({ ok: true, already: true, time: row.check_in_time });
-  }
-  res.json({ ok: true, already: false, time, fee_status: withStatus(m).fee_status });
+// A visit is only recorded by scanning the live door code, or by the front desk.
+r.post('/checkin', (_req, res) => {
+  res.status(403).json({ error: 'Scan the code at the gym door to check in.' });
 });
 
 export default r;

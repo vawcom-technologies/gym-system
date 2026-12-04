@@ -3,6 +3,8 @@ import bcrypt from 'bcryptjs';
 import { db, withStatus, tx, SOON_DAYS } from '../db.js';
 import { today, nowTime, addMonths, addDays, isDate } from '../dates.js';
 import { sendReminder, runDueReminders } from '../reminders.js';
+import { touchSession } from '../auth.js';
+import { doorQr } from '../door.js';
 
 const r = Router();
 
@@ -226,6 +228,13 @@ r.post('/members/:id/remind', async (req, res) => {
   const m = await getMember(req.params.id);
   if (!m) return res.status(404).json({ error: 'Member not found' });
   res.json(await sendReminder(m, 'manual'));
+});
+
+// Live QR for the tablet at the entrance. Polling this keeps that screen signed in.
+r.get('/door-qr', async (req, res) => {
+  await touchSession(req, res, 7);
+  res.set('Cache-Control', 'no-store');
+  res.json(await doorQr(req));
 });
 
 export default r;

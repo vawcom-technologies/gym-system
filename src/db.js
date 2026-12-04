@@ -68,6 +68,10 @@ CREATE TABLE IF NOT EXISTS sessions (
   member_id  INTEGER REFERENCES members(id) ON DELETE CASCADE,
   expires_at INTEGER NOT NULL
 );
+CREATE TABLE IF NOT EXISTS door_codes (
+  token      TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL
+);
 CREATE INDEX IF NOT EXISTS idx_att_date ON attendance(check_in_date);
 CREATE INDEX IF NOT EXISTS idx_pay_member ON payments(member_id);
 `;

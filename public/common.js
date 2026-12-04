@@ -2,13 +2,18 @@
 async function api(url, opts = {}) {
   const res = await fetch(url, {
     method: opts.method || 'GET',
+    cache: 'no-store',
     headers: opts.body ? { 'Content-Type': 'application/json' } : {},
     body: opts.body ? JSON.stringify(opts.body) : undefined,
   });
   let data = null;
   try { data = await res.json(); } catch {}
-  if (res.status === 401 && !opts.noRedirect) { location.href = '/'; throw new Error('Please log in'); }
-  if (!res.ok) throw new Error(data?.error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    const err = new Error(data?.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    if (res.status === 401 && !opts.noRedirect) location.href = '/';
+    throw err;
+  }
   return data;
 }
 
