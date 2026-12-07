@@ -31,11 +31,8 @@ function byWhom(source) {
 document.querySelectorAll('nav button').forEach((b) =>
   b.addEventListener('click', () => showTab(b.dataset.tab))
 );
-let doorTimer = null;
 function showTab(tab) {
   if (document.querySelector('nav button.active')?.dataset.tab === tab) return;
-  clearInterval(doorTimer);
-  doorTimer = null;
   document.querySelectorAll('nav button').forEach((x) => x.classList.toggle('active', x.dataset.tab === tab));
   document.querySelectorAll('main > section').forEach((s) => s.classList.toggle('hidden', s.id !== 'tab-' + tab));
   window.scrollTo(0, 0);
@@ -73,10 +70,11 @@ async function loadDashboard() {
 // ---------- Members ----------
 function memberTable(rows) {
   return `<table>
-    <tr><th>Name</th><th>Phone</th><th>Fee</th><th class="phone-hide">Next due</th><th class="phone-hide">Status</th><th class="phone-hide">Last visit</th></tr>
+    <tr><th>Name</th><th>Phone</th><th>PIN</th><th>Fee</th><th class="phone-hide">Next due</th><th class="phone-hide">Status</th><th class="phone-hide">Last visit</th></tr>
     ${rows.map((m) => `<tr class="click" onclick="openMember(${m.id})">
       <td>${who(m.name)}<div class="small muted phone-only">${m.active ? dueText(m) : 'Inactive'}</div></td>
       <td>${esc(m.phone)}</td>
+      <td>${m.pin_code ? esc(m.pin_code) : '<span class="muted">—</span>'}</td>
       <td>${money(m.fee_amount, CUR)}${m.billing_months > 1 ? ` / ${m.billing_months} mo` : ''}</td>
       <td class="phone-hide">${fmtDate(m.next_due_date)}<div class="small muted">${m.active ? dueText(m) : ''}</div></td>
       <td class="phone-hide">${statusBadge(m)}</td>
@@ -138,7 +136,8 @@ async function openMember(id) {
     <p class="mem-summary">
       Next fee: <b>${money(m.fee_amount, CUR)}</b> due <b>${fmtDate(m.next_due_date)}</b>
       <span class="muted">(${dueText(m)})</span><br/>
-      <span class="muted small">Member since ${fmtDate(m.join_date)} · ${d.attendance_total} total visit${d.attendance_total === 1 ? '' : 's'}</span>
+      <span class="muted small">Member since ${fmtDate(m.join_date)} · ${d.attendance_total} total visit${d.attendance_total === 1 ? '' : 's'}</span><br/>
+      PIN: <b>${m.pin_code ? esc(m.pin_code) : 'Not stored yet'}</b>
     </p>
 
     <div class="section-title">Details</div>
@@ -244,17 +243,25 @@ async function deletePayment(id) {
 }
 
 async function adminCheckin() {
-  const r = await api(`/api/admin/members/${current.member.id}/checkin`, { method: 'POST' });
-  toast(r.already ? 'Already checked in today' : 'Checked in');
-  await openMember(current.member.id);
-  refreshCurrent();
+  try {
+    const r = await api(`/api/admin/members/${current.member.id}/checkin`, { method: 'POST' });
+    toast(r.already ? 'Already checked in today' : 'Checked in');
+    await openMember(current.member.id);
+    refreshCurrent();
+  } catch (ex) {
+    toast(ex.message, true);
+  }
 }
 
 async function remindNow() {
-  const r = await api(`/api/admin/members/${current.member.id}/remind`, { method: 'POST' });
-  const msg = { sent: 'Reminder email sent', logged: 'Email not set up yet — reminder printed in the server terminal', skipped: 'No email on file for this member', failed: 'Sending failed: ' + r.error }[r.status];
-  toast(msg, r.status === 'failed' || r.status === 'skipped');
-  await openMember(current.member.id);
+  try {
+    const r = await api(`/api/admin/members/${current.member.id}/remind`, { method: 'POST' });
+    const msg = { sent: 'Reminder email sent', logged: 'Email not set up yet — reminder printed in the server terminal', skipped: 'No email on file for this member', failed: 'Sending failed: ' + r.error }[r.status];
+    toast(msg, r.status === 'failed' || r.status === 'skipped');
+    await openMember(current.member.id);
+  } catch (ex) {
+    toast(ex.message, true);
+  }
 }
 
 async function deleteMember() {
@@ -278,33 +285,14 @@ async function loadAttendance() {
 }
 
 // ---------- Door QR ----------
-let doorExpires = 0;
 let doorUrl = '';
-async function pullDoor() {
+async function loadDoor() {
   const d = await api('/api/admin/door-qr');
-  doorExpires = d.expires_at;
   if (d.url !== doorUrl) {
     doorUrl = d.url;
     putQr($('doorQr'), d.svg);
   }
   $('doorWarn').hidden = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(d.url);
-  const left = Math.max(0, Math.ceil((doorExpires - Date.now()) / 1000));
-  setText($('doorCount'), left ? `Expires in ${left}s` : 'Refreshing…');
-}
-async function loadDoor() {
-  await pullDoor();
-  if (document.querySelector('nav button.active')?.dataset.tab !== 'door') return;
-  clearInterval(doorTimer);
-  doorTimer = setInterval(() => {
-    pullDoor().catch((ex) => toast(ex.message, true));
-  }, 2000);
-  if (!loadDoor.clock) {
-    loadDoor.clock = setInterval(() => {
-      if ($('tab-door').classList.contains('hidden') || !doorExpires) return;
-      const left = Math.max(0, Math.ceil((doorExpires - Date.now()) / 1000));
-      setText($('doorCount'), left ? `Expires in ${left}s` : 'Refreshing…');
-    }, 1000);
-  }
 }
 
 // ---------- Reminders ----------

@@ -16,7 +16,6 @@
     <p class="kicker" id="gymName">ifit</p>
     <h1>Scan to check in</h1>
     <div class="kiosk-frame" id="qr" role="img" aria-label="Check-in QR code"></div>
-    <p class="kiosk-count" id="count"></p>
     <p class="kiosk-help">Open your camera and point it at this code. The first time on your phone, enter your phone number and PIN. After that, a scan marks today's visit.</p>
     <p class="door-warn" id="warn" hidden>Phones can't open a localhost code. Open this page with the gym's website address, or this computer's network address, instead of localhost.</p>
     <button type="button" class="secondary" id="full">Full screen</button>
@@ -24,22 +23,11 @@
   <script src="/common.js"></script>
   <script>
     const back = '/?next=' + encodeURIComponent('/door.html') + '&role=admin';
-    let expiresAt = 0;
     let currentUrl = '';
-
-    function setText(el, text) {
-      if (el.textContent !== text) el.textContent = text;
-    }
-
-    function tick() {
-      const left = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
-      setText(document.getElementById('count'), expiresAt ? (left ? `Expires in ${left}s` : 'Refreshing…') : '');
-    }
 
     async function refresh() {
       try {
         const d = await api('/api/admin/door-qr', { noRedirect: true });
-        expiresAt = d.expires_at;
         if (d.url !== currentUrl) {
           currentUrl = d.url;
           const holder = document.createElement('template');
@@ -47,7 +35,6 @@
           document.getElementById('qr').replaceChildren(holder.content);
         }
         document.getElementById('warn').hidden = !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/)/.test(d.url);
-        tick();
       } catch (ex) {
         if (ex.status === 401) location.href = back;
       }
@@ -63,8 +50,7 @@
       document.title = s.gym_name + ' · Scan to check in';
       await refresh();
       document.body.classList.remove('booting');
-      setInterval(refresh, 2000);
-      setInterval(tick, 1000);
+      setInterval(refresh, 60000);
       keepAwake();
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') keepAwake();

@@ -8,7 +8,7 @@ const r = Router();
 // The phone that scanned the door QR. The member must already be signed in on that phone.
 r.post('/checkin', async (req, res) => {
   if (!(await doorCodeValid(String(req.body?.token || ''))))
-    return res.status(410).json({ error: 'This code has expired. Scan the screen again.' });
+    return res.status(400).json({ error: 'Scan the code at the gym door.' });
   if (req.session?.role !== 'member')
     return res.status(401).json({ error: 'Log in with your phone number and PIN' });
 

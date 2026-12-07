@@ -19,8 +19,10 @@ r.get('/me', async (req, res) => {
       m.id
     ),
   ]);
+  const member = withStatus(m);
+  delete member.pin_code;
   res.json({
-    member: withStatus(m),
+    member,
     gym_name: process.env.GYM_NAME || 'ifit',
     currency: process.env.CURRENCY || 'Rs',
     today: t,

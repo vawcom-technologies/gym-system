@@ -51,11 +51,15 @@ function dueText(m) {
 }
 
 function toast(msg, isErr = false) {
+  document.querySelectorAll('.toast').forEach((el) => el.remove());
   const el = document.createElement('div');
   el.className = 'toast' + (isErr ? ' err' : '');
+  el.setAttribute('role', 'status');
   el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), 3000);
+  // A modal dialog paints above the rest of the page, so the snackbar has to live inside it.
+  const host = document.querySelector('dialog[open]') || document.body;
+  host.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
 }
 
 async function logout() {

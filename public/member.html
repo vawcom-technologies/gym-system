@@ -65,7 +65,7 @@
       const area = document.getElementById('checkinArea');
       const checkHtml = data.checked_in_today
         ? `<div class="checkin-done"><span class="kicker">You're in</span><strong>${fmtTime(data.checked_in_today.check_in_time)}</strong><span class="sub">Checked in for today</span></div>`
-        : `<p class="muted" style="margin:0">Not in yet. Scan the code on the screen at the door. It changes every couple of minutes, so a photo of it will not check you in from home.</p>`;
+        : `<p class="muted" style="margin:0">Not in yet. Scan the code on the screen at the door.</p>`;
       if (area._view !== checkHtml) {
         area._view = checkHtml;
         area.innerHTML = checkHtml;

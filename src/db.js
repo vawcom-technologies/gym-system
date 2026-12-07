@@ -79,7 +79,12 @@ CREATE INDEX IF NOT EXISTS idx_pay_member ON payments(member_id);
 // Creates tables once per server start (safe to run repeatedly).
 let readyPromise;
 export function ready() {
-  readyPromise ??= client.executeMultiple(SCHEMA).catch((e) => {
+  readyPromise ??= (async () => {
+    await client.executeMultiple(SCHEMA);
+    await client.execute('ALTER TABLE members ADD COLUMN pin_code TEXT').catch((e) => {
+      if (!/duplicate column/i.test(String(e.message))) throw e;
+    });
+  })().catch((e) => {
     readyPromise = undefined;
     throw e;
   });

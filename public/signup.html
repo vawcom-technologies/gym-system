@@ -2,86 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#121110" />
-  <title>Create account</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121110'/%3E%3Crect x='11' y='11' width='10' height='10' rx='2' transform='rotate(45 16 16)' fill='%23e8b86d'/%3E%3C/svg%3E" />
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560&family=Outfit:wght@400;500;560;650;700&display=optional" rel="stylesheet" />
-  <link rel="stylesheet" href="/style.css" />
+  <meta http-equiv="refresh" content="0;url=/" />
+  <title>ifit</title>
+  <script>location.replace('/')</script>
 </head>
-<body class="booting">
-  <div class="login-screen">
-    <section class="login-brand">
-      <div class="brand-copy">
-        <span class="mark" aria-hidden="true"></span>
-        <p class="kicker">New member</p>
-        <h1 id="gymName">ifit</h1>
-        <p class="brand-lead">Create an account with your phone number and a 4-digit PIN. You’ll use those to sign in and check in.</p>
-      </div>
-    </section>
-    <section class="login-panel">
-      <div class="login-card">
-        <h2>Create account</h2>
-        <p class="muted intro">Your phone number is your username. Pick a PIN you can remember.</p>
-        <form id="form">
-          <label>Full name
-            <input id="name" autocomplete="name" required maxlength="80" />
-          </label>
-          <label>Phone number
-            <input id="phone" autocomplete="tel" inputmode="tel" required />
-          </label>
-          <label>4-digit PIN
-            <input id="pin" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="4" pattern="[0-9]{4}" />
-          </label>
-          <label>Confirm PIN
-            <input id="pin2" type="password" inputmode="numeric" autocomplete="new-password" required minlength="4" maxlength="4" pattern="[0-9]{4}" />
-          </label>
-          <div class="error" id="err"></div>
-          <button type="submit">Create account</button>
-        </form>
-        <p class="muted small" style="margin:16px 0 0">Already a member? <a href="/">Sign in</a></p>
-      </div>
-    </section>
-  </div>
-  <script src="/common.js"></script>
-  <script>
-    api('/api/session', { noRedirect: true }).then((s) => {
-      document.getElementById('gymName').textContent = s.gym_name;
-      document.title = s.gym_name + ' · Create account';
-    }).catch(() => {}).finally(() => document.body.classList.remove('booting'));
-
-    const field = (id) => document.getElementById(id);
-    document.getElementById('form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const err = document.getElementById('err');
-      const btn = e.target.querySelector('button[type="submit"]');
-      err.textContent = '';
-      if (!/^\d{4}$/.test(field('pin').value)) {
-        err.textContent = 'PIN must be 4 digits';
-        return;
-      }
-      if (field('pin').value !== field('pin2').value) {
-        err.textContent = 'Those PINs don’t match';
-        return;
-      }
-      btn.disabled = true;
-      btn.textContent = 'Creating account…';
-      try {
-        await api('/api/signup', {
-          method: 'POST',
-          noRedirect: true,
-          body: { name: field('name').value, phone: field('phone').value, pin: field('pin').value },
-        });
-        const back = new URLSearchParams(location.search).get('next') === '/in' ? '&next=/in' : '';
-        location.href = '/?joined=1' + back;
-      } catch (ex) {
-        err.textContent = ex.message;
-        btn.disabled = false;
-        btn.textContent = 'Create account';
-      }
-    });
-  </script>
-</body>
+<body></body>
 </html>

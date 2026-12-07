@@ -77,6 +77,7 @@ app.post('/api/login', async (req, res) => {
     const m = await memberByPhone(username);
     if (m && (await bcrypt.compare(String(password || ''), m.password_hash))) {
       if (!m.active) return res.status(403).json({ error: 'Your membership is inactive. Please contact the front desk.' });
+      await db.run(`UPDATE members SET pin_code = ? WHERE id = ?`, String(password), m.id);
       await createSession(req, res, 'member', m.id);
       return res.json({ role: 'member' });
     }
@@ -85,45 +86,9 @@ app.post('/api/login', async (req, res) => {
   res.status(401).json({ error: 'Wrong login details' });
 });
 
-const signups = new Map();
-app.post('/api/signup', async (req, res) => {
-  if (tooManySignups(req.ip))
-    return res.status(429).json({ error: 'Too many attempts. Try again in 15 minutes.' });
-  recordSignup(req.ip);
-  const name = String(req.body?.name || '').trim();
-  const phone = digits(req.body?.phone);
-  const pin = String(req.body?.pin || '').trim();
-  if (!name || name.length > 80) return res.status(400).json({ error: 'Enter your name' });
-  if (phone.length < 7 || phone.length > 15) return res.status(400).json({ error: 'Enter a phone number, 7 to 15 digits' });
-  if (!/^\d{4}$/.test(pin)) return res.status(400).json({ error: 'PIN must be 4 digits' });
-  if (await memberByPhone(phone))
-    return res.status(400).json({ error: 'An account with this phone number already exists. Sign in instead.' });
-
-  const hash = await bcrypt.hash(pin, 10);
-  const t = today();
-  try {
-    await db.run(
-      `INSERT INTO members (name, phone, password_hash, fee_amount, billing_months, join_date, next_due_date)
-       VALUES (?,?,?,?,?,?,?)`,
-      name, phone, hash, 0, 1, t, t
-    );
-  } catch (e) {
-    if (String(e.message).includes('UNIQUE'))
-      return res.status(400).json({ error: 'An account with this phone number already exists. Sign in instead.' });
-    throw e;
-  }
-  res.status(201).json({ ok: true });
+app.post('/api/signup', (_req, res) => {
+  res.status(403).json({ error: 'New accounts are created at the front desk.' });
 });
-
-function tooManySignups(ip) {
-  const f = signups.get(ip);
-  return f && f.count >= 10 && Date.now() - f.first < WINDOW;
-}
-function recordSignup(ip) {
-  const f = signups.get(ip);
-  if (!f || Date.now() - f.first > WINDOW) signups.set(ip, { count: 1, first: Date.now() });
-  else f.count++;
-}
 
 app.post('/api/logout', async (req, res) => {
   await destroySession(req, res);

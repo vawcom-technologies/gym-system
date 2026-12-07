@@ -63,7 +63,6 @@
           <label>PIN<input id="pin" type="password" autocomplete="current-password" required /></label>
           <div class="error" id="scanErr"></div>
           <button type="submit">Check in</button>
-          <p class="muted small" style="margin:14px 0 0">New member? <a href="/signup.html">Create an account</a></p>
         </form>`;
       const form = document.getElementById('scanForm');
       document.getElementById('phone').focus();
@@ -98,7 +97,6 @@
         showIn(r);
       } catch (ex) {
         if (ex.status === 401) showLogin();
-        else if (ex.status === 410) showMessage(signedIn ? "You're signed in" : 'Code expired', signedIn ? 'Scan the code on the screen again. This one just changed.' : 'Scan the code on the screen again.');
         else showMessage('Check-in stopped', ex.message);
       }
     }

@@ -45,7 +45,6 @@
           <div class="error" id="err"></div>
           <button type="submit">Sign in</button>
         </form>
-        <p class="muted small" id="signupLink" style="margin:16px 0 0">New member? <a href="/signup.html">Create an account</a></p>
       </div>
     </section>
   </div>
@@ -79,7 +78,6 @@
         document.getElementById('userLabel').textContent = role === 'admin' ? 'Username' : 'Phone number';
         document.getElementById('passLabel').textContent = role === 'admin' ? 'Password' : 'PIN';
         document.getElementById('username').autocomplete = role === 'admin' ? 'username' : 'tel';
-        document.getElementById('signupLink').hidden = role === 'admin';
         document.getElementById('err').textContent = '';
       })
     );

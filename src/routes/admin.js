@@ -70,9 +70,9 @@ r.post('/members', async (req, res) => {
   const id = await tx(async (t) => {
     const nextDue = paidNow ? addMonths(join, months) : join;
     const { lastInsertRowid } = await t.run(
-      `INSERT INTO members (name, phone, email, password_hash, fee_amount, billing_months, join_date, next_due_date, notes)
-       VALUES (?,?,?,?,?,?,?,?,?)`,
-      name, phone, (b.email || '').trim() || null, hash, fee, months, join, nextDue, b.notes || null
+      `INSERT INTO members (name, phone, email, password_hash, pin_code, fee_amount, billing_months, join_date, next_due_date, notes)
+       VALUES (?,?,?,?,?,?,?,?,?,?)`,
+      name, phone, (b.email || '').trim() || null, hash, pin, fee, months, join, nextDue, b.notes || null
     );
     if (paidNow) {
       await t.run(
@@ -124,7 +124,8 @@ r.put('/members/:id', async (req, res) => {
     m.id
   );
   if (b.pin) {
-    await db.run(`UPDATE members SET password_hash = ? WHERE id = ?`, await bcrypt.hash(String(b.pin), 10), m.id);
+    const pin = String(b.pin);
+    await db.run(`UPDATE members SET password_hash = ?, pin_code = ? WHERE id = ?`, await bcrypt.hash(pin, 10), pin, m.id);
   }
   if (b.pin || b.active === false) await db.run(`DELETE FROM sessions WHERE member_id = ?`, m.id); // log them out
   res.json(withStatus(await getMember(m.id)));
