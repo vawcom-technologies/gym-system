@@ -33,8 +33,7 @@ app.use(loadSession);
 
 // There is exactly one admin. Its login comes from ADMIN_USER / ADMIN_PASSWORD (.env locally, Vercel env vars online).
 const ADMIN_USER = (process.env.ADMIN_USER || 'admin').trim();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'change-me';
-if (ADMIN_PASSWORD === 'change-me') console.warn('⚠️  Change ADMIN_PASSWORD before using this for real.');
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'admin';
 
 // Simple brute-force protection: max 10 failed logins per IP per 15 minutes.
 const fails = new Map();
