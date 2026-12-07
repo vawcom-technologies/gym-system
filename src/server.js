@@ -131,7 +131,7 @@ app.post('/api/logout', async (req, res) => {
 });
 
 app.get('/api/session', (req, res) => {
-  res.json({ role: req.session?.role || null, gym_name: process.env.GYM_NAME || 'Gym' });
+  res.json({ role: req.session?.role || null, gym_name: process.env.GYM_NAME || 'ifit' });
 });
 
 app.use('/api/door', doorRoutes);

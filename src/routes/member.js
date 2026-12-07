@@ -21,7 +21,7 @@ r.get('/me', async (req, res) => {
   ]);
   res.json({
     member: withStatus(m),
-    gym_name: process.env.GYM_NAME || 'Gym',
+    gym_name: process.env.GYM_NAME || 'ifit',
     currency: process.env.CURRENCY || 'Rs',
     today: t,
     checked_in_today: checkedIn || null,

@@ -2,7 +2,7 @@ import nodemailer from 'nodemailer';
 import { db } from './db.js';
 import { today, addDays, daysBetween, parse, nowStamp } from './dates.js';
 
-const GYM = () => process.env.GYM_NAME || 'Our Gym';
+const GYM = () => process.env.GYM_NAME || 'ifit';
 const CUR = () => process.env.CURRENCY || 'Rs';
 
 let transporter = null;
